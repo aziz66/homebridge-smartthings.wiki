@@ -1,8 +1,10 @@
-# Samsung Frame TV
+# Samsung Frame & Tizen TV Control
 
-Samsung Frame TVs behave differently from standard TVs: when the SmartThings API sends a power-off command, the TV enters **Art Mode** instead of truly shutting down. This plugin provides optional local WebSocket control to fix this — enabling true power off and an Art Mode toggle switch in HomeKit.
+> Despite the page name, this is **not Frame-only**. It works on any Samsung **Tizen** TV that exposes the local remote/art WebSocket — confirmed on The Frame and on non-Frame models such as the S90C OLED. If you own a Samsung TV (OLED, QLED, Neo QLED, Crystal UHD…), this applies to you.
 
-This page also covers the **TV App Launcher** (apps as input sources), since that feature applies to Frame TVs and other Samsung TVs alike.
+Samsung TVs behave differently from standard TVs in one way: when the SmartThings API sends a power-off command, many models enter **Art/Ambient Mode** instead of truly shutting down. This plugin provides optional **local WebSocket control** to fix that and add more — **true power off**, an **Art Mode toggle** switch, the Apple TV Remote **D-pad**, and **hardware volume buttons**.
+
+This page also covers the **TV App Launcher** (apps as input sources), which applies to all Samsung TVs.
 
 ---
 
@@ -36,7 +38,7 @@ You can mix and match — for example, disable Full Power Off but keep the Art M
 ## Setup
 
 1. Open plugin settings in the Homebridge UI.
-2. Scroll down to the **Samsung Frame TV Settings** section.
+2. Scroll down to the **Samsung Frame & Tizen TV Control** section.
 3. Click **Add Frame TV Device**.
 4. Enter the **device name** (must match exactly how it appears in SmartThings, case-insensitive).
 5. Enter the **TV's local IP address** (assign a static IP on your router for reliability).
@@ -89,6 +91,39 @@ The TV remembers a denied connection and will reject future attempts until you r
 
 ---
 
+## Remote navigation & hardware volume buttons
+
+Once a Frame TV is paired for local WebSocket control (see **First-time TV pairing** above), two extra controls light up via the TV's local remote channel:
+
+- **Apple TV Remote D-pad** (Control Center → Remote): the arrows, **Select**, **Back**, **Exit**, and **Info** drive the TV directly. SmartThings' cloud API has no directional-key capability, so these only work on a paired Frame TV — on other TVs they remain inactive.
+- **Hardware volume buttons**: the iPhone's physical volume buttons adjust TV volume. On a paired Frame the keypress goes over the local WebSocket for a snappy response; otherwise it falls back to the SmartThings cloud volume command.
+
+Notes:
+- These require the TV to be **paired first**. Pairing only ever happens on power-off (so the Allow popup never surprises you mid-navigation) — if the D-pad does nothing, power the TV off once from HomeKit and press **Allow**, then try again.
+- If a keypress fails (TV off/unreachable) it's silently ignored rather than showing an error.
+- After upgrading, you may need to **remove and re-add the TV** in the Apple Home app once for the hardware-volume control to appear (HomeKit caches the published accessory).
+
+#### Remap the "Info" button
+
+The **Info** button in the Apple TV Remote is the one spare button (the arrows/Select/Back are standard navigation), so it's configurable per TV via `frameTvDevices[].infoButtonKey` (default `KEY_INFO`, which shows the on-screen info banner). Set it to whatever's most useful for you:
+
+| Value | Effect |
+|---|---|
+| `KEY_INFO` *(default)* | Info / status banner |
+| `KEY_AMBIENT` | Toggle Art / Ambient mode |
+| `KEY_HOME` | Smart Hub home |
+| `KEY_SOURCE` | Input / source list |
+| `KEY_MENU` | Quick settings menu |
+| `KEY_GUIDE` | TV guide |
+
+Any Samsung `KEY_*` code is accepted.
+
+### Power on/off: use the Home app tile, not the Control Center remote
+
+Turn the TV on/off from the **TV tile in the Apple Home app** (or a HomeKit automation/Siri). The **power button in the Control Center "Apple TV Remote" does not control this TV** — iOS does not send that button as a HomeKit power command, so it never reaches the plugin (the D-pad, Select/Back/Exit/Info, and hardware volume buttons in that same remote *do* work). This is an iOS/HomeKit limitation, not something the plugin can intercept. Pairing (the first power-off → **Allow**) must therefore be done from the Home app tile as well.
+
+---
+
 ## TV App Launcher
 
 Launch Samsung TV apps directly from the HomeKit TV input picker. Apps appear as additional input sources alongside your HDMI inputs.
@@ -103,6 +138,8 @@ Launch Samsung TV apps directly from the HomeKit TV input picker. Apps appear as
 Selected apps will appear in the input source list of your TV accessory in HomeKit. Selecting an app input launches it on the TV using the `custom.launchapp` SmartThings capability.
 
 No apps are enabled by default.
+
+If **Prime Video** doesn't launch on an older TV, select **Prime Video (older TVs)** instead — older Tizen models use a different Prime Video app ID (reported on a 2019 RU7100).
 
 ---
 

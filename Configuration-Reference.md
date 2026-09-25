@@ -19,6 +19,7 @@ Every setting available in `config.schema.json`, in the order it appears in the 
 | `oauth_refresh_token` | string | *(auto)* | Auto-filled by the OAuth wizard. **Don't edit manually.** |
 | `oauth_expires_in` | integer | *(auto)* | Auto-filled by the OAuth wizard. **Don't edit manually.** |
 | `webhook_port` | integer | `3000` | Local port the webhook server listens on. Only used if `server_url` is set. |
+| `verifyWebhookSignatures` | boolean | `false` | Reject inbound webhook POSTs that don't carry a valid SmartThings HTTP signature (returns 401). **Only applies to the webhook route** — a no-op for polling-only setups with no `server_url`. Requires an `https` `server_url`; with a non-https URL it stays disabled and logs a warning. Best enabled once real-time updates are already working. See [Webhooks and Real-Time Updates → Verifying webhook signatures](https://github.com/aziz66/homebridge-smartthings/wiki/Webhooks-and-Real-Time-Updates#verifying-webhook-signatures). |
 
 ---
 
@@ -49,6 +50,18 @@ All intervals are in seconds. Set to `0` to disable polling for that device clas
 | `ExposeACDisplayLight` | boolean | `true` | Expose the AC display light as a switch if available. |
 | `OptionalModeForAirConditioners` | string enum | `None` | Add an extra switch on AC accessories for an optional mode. Options: `None`, `Sleep`, `Speed`, `WindFree`, `WindFreeSleep`, `Speed and Windfree`. |
 
+### Energy monitoring
+
+Applies to smart plugs, switches, and outlets that report power/energy. TVs and air conditioners are excluded — they report power too, but have no plain on/off tile for the characteristics to attach to.
+
+Values appear in the **Eve app**, Controller for HomeKit, and Home+. Apple's own Home app does **not** render them: its Energy view reads Matter, not HAP. Showing power in Apple Home would require the plugin to register Matter accessories via the `api.matter` API added in Homebridge 2.4 — that is tracked separately and is not implemented.
+
+| Field | Type | Default | Description |
+|---|---|---|---|
+| `ExposeEnergyMonitoring` | boolean | `false` | Map `powerMeter`, `energyMeter`, `powerConsumptionReport`, and `voltageMeasurement` onto the device's existing on/off tile as Eve characteristics (watts, kWh, volts). Only devices that already have a Switch, Outlet, or Lightbulb tile on `main` are eligible; no tile is ever synthesized. |
+| `ExposeEnergyAsOutlet` | boolean | `false` | Requires `ExposeEnergyMonitoring`. Republishes energy-reporting switches as an Outlet, which the Eve app expects for its energy UI. **Breaking presentation change** — existing Switch tiles become Outlets and may need scenes/automations re-added; turning it back off reverts them. |
+| `PollEnergySeconds` | integer | `30` | How often to poll power/energy when energy monitoring is on. Webhook subscriptions provide real-time updates where available; this is the fallback. `0` disables polling entirely. Energy adds up to 4 capabilities to the 20-subscription budget, so on a large setup enabling it may demote a lower-traffic capability to polling (the log says which). |
+
 ### Laundry & appliances
 
 | Field | Type | Default | Description |
@@ -57,6 +70,7 @@ All intervals are in seconds. Set to `0` to disable polling for that device clas
 | `ExposeContactSensorForDryers` | boolean | `false` | Add a contact sensor to dryers (Activity Notifications). |
 | `ExposeContactSensorForDishwashers` | boolean | `false` | Add a contact sensor to dishwashers (Activity Notifications). |
 | `removeLegacySwitchForLaundry` | boolean | `false` | Suppress the auto-generated Switch tile on washers, dryers, and dishwashers. The Valve tile (Active/InUse and remaining duration) and any optional Contact Sensor are unaffected. |
+| `ExposeRobotVacuum` | boolean | `false` | Expose Samsung robot vacuums (devices with `samsungce.robotCleanerOperatingState` + `switch`) as a HomeKit Switch — On = start cleaning, Off = return to dock. Off by default so the existing Switch tile on these devices keeps its current meaning; enable to control the vacuum from HomeKit. |
 
 ### Refrigerators
 
@@ -70,7 +84,7 @@ All intervals are in seconds. Set to `0` to disable polling for that device clas
 |---|---|---|---|
 | `enableTelevisionService` | boolean | `true` | Expose Samsung TVs as proper Television accessories with input source, volume, and picture mode controls. When disabled, TVs appear as simple switches. |
 | `removeLegacySwitchForTV` | boolean | `false` | Remove the basic switch service for TVs, leaving only the Television service. When disabled (default), both services are available for backward compatibility. |
-| `registerVolumeSlider` | boolean | `true` | Adds a separate volume slider accessory (exposed as a lightbulb) for TVs, because HomeKit's native TV interface doesn't show volume controls directly. |
+| `registerVolumeSlider` | boolean | `true` | Adds a separate volume slider accessory (exposed as a lightbulb) for TVs, because HomeKit's native TV interface doesn't show volume controls directly. The TV speaker still exposes relative volume when this is on, so the iPhone's hardware volume buttons (Apple TV Remote) keep working alongside the slider. |
 | `tvApps` | array of app IDs | `[]` | TV app shortcuts that appear as input sources. See [Samsung Frame TV → TV App Launcher](https://github.com/aziz66/homebridge-smartthings/wiki/Samsung-Frame-TV#tv-app-launcher). |
 | `frameTvDevices` | array of objects | `[]` | Per-device Samsung Frame TV configuration (local WebSocket control). See [Samsung Frame TV](https://github.com/aziz66/homebridge-smartthings/wiki/Samsung-Frame-TV). |
 

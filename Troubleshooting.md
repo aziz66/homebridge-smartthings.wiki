@@ -59,6 +59,10 @@ If you need to re-authenticate (tokens expired, changed SmartThings account, etc
 
 - SmartThings limits subscriptions to 20 per app. If you have more than 20 unique capabilities, lower-priority ones will remain polling-only. Check the logs for which capabilities are subscribed.
 
+**Real-time updates stopped after enabling signature verification**
+
+- If you turned on `verifyWebhookSignatures`, check the logs for `HTTP signature verification failed (401)`. Make sure your Server URL is `https`, that the Target URL was `CONFIRMED` *before* you enabled it, and that the host clock is correct. Setting it back to `false` restores webhook delivery (polling keeps devices updated either way). See [Verifying webhook signatures](https://github.com/aziz66/homebridge-smartthings/wiki/Webhooks-and-Real-Time-Updates#verifying-webhook-signatures).
+
 For full webhook setup, see [Webhooks and Real-Time Updates](https://github.com/aziz66/homebridge-smartthings/wiki/Webhooks-and-Real-Time-Updates).
 
 ---
@@ -101,6 +105,27 @@ For full Frame TV setup, see [Samsung Frame TV](https://github.com/aziz66/homebr
 
 - Confirm the compartment is actually disabled in the SmartThings app (not just hidden).
 - The disabled-compartment list is fetched once at startup. If you change which compartments are disabled, restart Homebridge for the change to take effect.
+
+---
+
+## Window shades and blinds
+
+**Shade stuck on "Opening…" or "Closing…" in the Home app**
+
+- Update the plugin — versions up to 1.0.62 had a bug where a shade's HomeKit target position was never synced from the device, so any shade moved by its remote, the SmartThings app, or an automation showed a perpetual "Opening…"/"Closing…" spinner unless it happened to sit at the stale target. Fixed along with three related window-covering bugs (see the CHANGELOG).
+- If you still see a stuck spinner on a current version, check the device in [my.smartthings.com](https://my.smartthings.com): if SmartThings itself reports the shade as `opening`/`closing` while it is idle, the device's driver is reporting stale state — the plugin can only relay what SmartThings reports. Waking the device (move it briefly with its remote) usually forces a fresh report.
+
+**Shade won't fully open or close from the Home app (but partial positions work)**
+
+- Update the plugin — versions up to 1.0.62 always sent a level command (`setShadeLevel`/`setLevel`), even for a full open or close. Some Z-Wave shade drivers intermittently ignore level commands at the travel limits while reliably honoring the native `open`/`close` commands; the plugin now uses those for targets of 0% and 100%.
+
+**Shade direction looks inverted while moving**
+
+- Fixed in the same pass: SmartThings `opening` was mapped to HomeKit's DECREASING position state and vice versa. HomeKit defines 100 = fully open, so opening is INCREASING.
+
+**`PollWindowShadesSeconds` seems to have no effect**
+
+- Versions up to 1.0.62 read the wrong config key (`PollSwitchesAndLightsSeconds`) for the shade polling interval. Update the plugin; the documented key now works.
 
 ---
 
